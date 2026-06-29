@@ -1,0 +1,43 @@
+{
+  "summary": "First full E2E test of ClipMat landing page (backend + frontend). All 10 backend pytest tests pass. All 36 frontend data-testid elements render. Critical interactions (newsletter submit, demo dialog flow, FAQ accordion, pricing toggle, mobile menu, sticky header, scroll progress, metric count-ups) verified working end-to-end. Only meaningful issue is the external Pexels video URL returning HTTP 403, which prevents the hero <video> from loading and makes the play-button toggle appear non-functional even though the click handler logic is correct.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Hero.jsx (hero-video)",
+        "issue": "Pexels video URL https://videos.pexels.com/video-files/5752729/5752729-hd_1080_1920_24fps.mp4 returns HTTP 403 in the preview environment. Video.networkState=3, video.error.code=4 (MEDIA_ERR_SRC_NOT_SUPPORTED) and a pageerror 'The element has no supported sources.' is emitted. Result: hero-play-btn cannot toggle play state (paused stays true). The Unsplash poster image still displays so the hero looks fine visually.",
+        "selector": "[data-testid=\"hero-video\"]",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Replace the Pexels hero video URL with a source that doesn't 403 in this environment (alternative Pexels file, self-host the mp4 in /app/frontend/public, or use a CDN like Cloudinary). Verify hero-play-btn actually toggles v.paused after the fix.",
+    "Optional: add a graceful fallback in Hero.jsx when video fails (already has poster), and consider hiding/disabling hero-play-btn if video.error is set."
+  ],
+  "critical_code_review_comments": [
+    "Hero.jsx: togglePlay() calls v.play() but does not handle the returned Promise rejection. When the video has no valid source, play() rejects silently and `playing` state desyncs from reality. Recommend: `v.play().catch(() => setPlaying(false));` and gate the button when v.error is set.",
+    "server.py: uses deprecated @app.on_event('shutdown') (FastAPI lifespan handlers are preferred in current FastAPI). Non-blocking.",
+    "server.py: newsletter dedupe is case-insensitive on lookup but relies on lower() at insert. Safe, but adding a unique index on db.newsletter.email would prevent race conditions on concurrent duplicate submits.",
+    "Pricing.jsx: yearly toggle changes the displayed price but the field is labelled '/ mo' for both monthly and yearly modes. Showing $71/mo while toggle says 'Yearly' may confuse users — consider '/ mo billed yearly' label."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "~95%"},
+  "test_credentials": "n/a (no auth)",
+  "seed_data_creation": "Newsletter & demo collections received a few TEST_/playwright_ records during testing; safe to leave or purge.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend pytest suite at /app/backend/tests/backend_test.py (10 tests, all green). Frontend testids are present and stable. Only outstanding bug is the hero-video 403 from Pexels. After main agent swaps the video URL, re-run a quick playwright check on [data-testid='hero-play-btn'] verifying v.paused toggles, plus a console-error scan (should drop from 1 to 0).",
+  "rca_of_the_issue": "Reproduction: load https://shoppable-videos-1.preview.emergentagent.com -> open DevTools -> Network shows 403 on the Pexels mp4. video.error.code is 4 (MEDIA_ERR_SRC_NOT_SUPPORTED) and networkState is 3 (NETWORK_NO_SOURCE). Root cause: Pexels CDN appears to block requests coming from this deployment (likely Referer/UA/IP-based hot-link protection). Mitigation: host the mp4 inside the app (e.g. /app/frontend/public/hero.mp4) or switch to a CDN that allows hot-linking, then update HERO_VIDEO in Hero.jsx and add a Promise rejection handler around v.play()."
+}
