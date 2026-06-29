@@ -82,7 +82,7 @@ export default function Pricing({ onStartFree, onBookDemo }) {
                   ) : (
                     <>
                       <span className="text-[48px] font-bold leading-none tabular-nums">${price}</span>
-                      <span className={`pb-2 text-[13px] ${t.highlight ? "text-white/70" : "text-[#666]"}`}>/ mo</span>
+                      <span className={`pb-2 text-[13px] ${t.highlight ? "text-white/70" : "text-[#666]"}`}>{yearly ? "/ mo · billed yearly" : "/ mo"}</span>
                     </>
                   )}
                 </div>

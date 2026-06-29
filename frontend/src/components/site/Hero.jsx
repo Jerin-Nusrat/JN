@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Heart, ShoppingBag, Share2, Clock, ArrowRight, Tag } from "lucide-react";
 
-const HERO_VIDEO = "https://videos.pexels.com/video-files/5752729/5752729-hd_1080_1920_24fps.mp4";
+const HERO_VIDEO = "/hero.mp4";
 const HERO_POSTER = "https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=1200&auto=format&fit=crop";
 
 export default function Hero({ onStartFree, onBookDemo }) {
@@ -24,8 +24,12 @@ export default function Hero({ onStartFree, onBookDemo }) {
     const v = videoRef.current;
     if (!v) return;
     if (v.paused) {
-      v.play();
-      setPlaying(true);
+      const p = v.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => setPlaying(true)).catch(() => setPlaying(false));
+      } else {
+        setPlaying(true);
+      }
     } else {
       v.pause();
       setPlaying(false);
